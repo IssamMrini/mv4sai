@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Movies 4 Saï</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Jost:wght@400;500;600&display=swap">
+<style>
+/* VOICE occasion, tendre et festif : un cadeau pour Saï
+   IDEA un calendrier de l'avent fait de tickets de cinéma, sous le rideau de velours d'une salle
+   PICTURE la grille de 25 tickets elle-même ; le ticket du jour brille, il s'ouvre et révèle une affiche dessinée
+   COLOUR velours bordeaux profond, crème des tickets, or des ampoules, neige blanche
+   TYPE Limelight (lettrage de marquise) + Jost
+   LAYOUT titre sous le rideau, puis la grille 5 colonnes plein écran sur téléphone, ticket bonus en large dessous */
+:root{color-scheme:dark;--bg:#2a0712;--vel:#5c1226;--ink:#fff1e3;--mute:#ecc3b4;--gold:#f4c95d;--cream:#f7e4c8}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100svh;background:radial-gradient(130% 70% at 50% 0,var(--vel),var(--bg) 72%) fixed var(--bg);color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+header{position:relative;z-index:1;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 54px) 16px 18px}
+.curtain{position:absolute;inset:0 0 auto;height:46px;background:linear-gradient(#0000 40%,var(--vel)),repeating-linear-gradient(90deg,#7a1830 0 9px,#4a0c1c 9px 22px,#6a1329 22px 30px);border-bottom:3px solid var(--gold);border-radius:0 0 50% 50%/0 0 18px 18px}
+h1{font:400 clamp(40px,12vw,68px)/1.05 Limelight,serif;margin:.15em 0 0;color:var(--gold);text-shadow:0 0 18px rgba(244,201,93,.45);letter-spacing:-.01em}
+.bulbs{height:10px;max-width:300px;margin:12px auto 10px;background:radial-gradient(circle,var(--gold) 3px,#0000 4px) 0 0/20px 10px repeat-x;animation:blink 1.4s steps(2) infinite}
+.bulbs.b2{animation-delay:.7s;margin-top:0}
+#status{margin:0;color:var(--mute);font-size:16px;min-height:1.5em}
+main{position:relative;z-index:1;padding:8px max(16px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 40px)}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,2.4vw,14px);max-width:600px;margin:0 auto}
+.tk{position:relative;aspect-ratio:3/4;border:0;padding:0;border-radius:10px;background:#16030a;cursor:pointer;perspective:700px;font:inherit;color:inherit}
+.tk:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.inside{position:absolute;inset:0;border-radius:10px;overflow:hidden;opacity:0;transition:opacity .4s .25s}
+.inside svg{width:100%;height:100%;display:block}
+.tk.open .inside{opacity:1}
+.lid{position:absolute;inset:0;border-radius:10px;background:linear-gradient(160deg,var(--cream),#e6c393);color:#55101f;display:grid;place-items:center;transform-origin:50% 0;transition:transform .75s cubic-bezier(.3,1.25,.5,1),opacity .5s .3s;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.lid::before,.lid::after{content:"";position:absolute;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--bg)}
+.lid::before{left:-6px}.lid::after{right:-6px}
+.lid i{position:absolute;left:12%;right:12%;bottom:20%;border-top:2px dashed currentColor;opacity:.35}
+.lid b{font:400 clamp(22px,7vw,34px)/1 Limelight,serif;margin-bottom:12%}
+.tk.lock .lid{background:linear-gradient(160deg,#6e2f3b,#4f1d29);color:#d9a0a3}
+.tk.today .lid{background:linear-gradient(160deg,#ffe596,#f2b63c);animation:glow 1.6s ease-in-out infinite}
+.tk.open .lid{transform:rotateX(-118deg);opacity:0;pointer-events:none}
+.tk.still .lid,.tk.still .inside{transition:none}
+.tk.shake{animation:shake .45s}
+.tk.bonus{grid-column:1/-1;aspect-ratio:auto;height:88px;margin-top:6px}
+.tk.bonus .lid b{font-size:clamp(24px,7vw,32px);margin:0}
+.tk.bonus .lid small{display:block;font-size:14px;font-weight:600;opacity:.75;text-align:center}
+.tk.bonus .lid i{display:none}
+.tk.bonus.open .inside{opacity:1}
+.legend{max-width:600px;margin:22px auto 0;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;color:var(--mute);font-size:14px}
+.legend span::before{content:"";display:inline-block;width:12px;height:16px;border-radius:3px;margin-right:6px;vertical-align:-3px;background:var(--c)}
+.modal{position:fixed;inset:0;z-index:10;display:none;place-items:center;padding:16px;background:rgba(14,2,6,.88);overflow-y:auto}
+.modal.on{display:grid}
+.stage{width:min(86vw,340px);text-align:center;perspective:1200px;padding-block:16px}
+.reel{font:400 26px/1.15 Limelight,serif;color:var(--gold);min-height:3.2em;display:grid;place-items:center;border:2px solid var(--gold);border-radius:14px;padding:10px;box-shadow:inset 0 0 24px rgba(244,201,93,.25)}
+.reel small{display:block;font:500 14px Jost,sans-serif;color:var(--mute);margin-bottom:4px}
+.poster{position:relative;aspect-ratio:2/3;border-radius:14px;overflow:hidden;box-shadow:0 22px 50px rgba(0,0,0,.6);transform:rotateY(95deg);transition:transform .9s cubic-bezier(.2,1.3,.4,1);text-align:left}
+.poster.in{transform:none}
+.poster svg,.poster img.real{position:absolute;inset:0;width:100%;height:100%}
+.poster img.real{object-fit:cover}
+.poster.has-img .pbot,.poster.has-img .ptop{display:none}
+.ptop{position:absolute;top:12px;left:14px;right:14px;font-size:13px;font-weight:600;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.pbot{position:absolute;inset:auto 0 0;padding:44px 16px 16px;background:linear-gradient(#0000,rgba(0,0,0,.8))}
+.pbot h2{font:400 clamp(26px,8vw,32px)/1.05 Limelight,serif;margin:0;color:#fff;text-wrap:balance}
+.pbot p{margin:6px 0 0;font-size:14px;color:#f3e1d4}
+.info{opacity:0;transform:translateY(10px);transition:.5s .6s}
+.info.in{opacity:1;transform:none}
+.pitch{margin:16px 0 10px;font-size:16px;color:var(--ink);text-align:left}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(244,201,93,.16);color:var(--gold)}
+.tears{display:flex;align-items:center;gap:3px;font-size:13px;color:var(--mute)}
+.tears svg{width:14px;height:18px}
+.close{margin-top:18px;min-height:48px;width:100%;border:0;border-radius:12px;background:var(--gold);color:#4a0d1f;font:600 17px Jost,sans-serif;cursor:pointer}
+.close:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.rate{margin-top:16px;padding:12px;border-radius:12px;background:rgba(255,255,255,.06)}
+.rate p{margin:0 0 4px;font-size:14px;color:var(--mute)}
+.stars{display:flex;justify-content:center;gap:2px}
+.stars button{width:48px;height:48px;border:0;background:#0000;padding:6px;cursor:pointer}
+.stars svg{width:100%;height:100%;transition:transform .15s}
+.stars button:active svg{transform:scale(.85)}
+.stars button:focus-visible{outline:2px solid var(--gold);border-radius:8px}
+.chip{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:rgba(20,3,8,.82);color:var(--gold);font-size:13px;font-weight:600;padding:1px 7px;border-radius:99px;white-space:nowrap;opacity:0;transition:opacity .3s .5s}
+.tk.open .chip{opacity:1}
+.rank{max-width:600px;margin:28px auto 0}
+.rank h2{font:400 26px/1.1 Limelight,serif;color:var(--gold);margin:0 0 10px}
+.rank ol{list-style:none;margin:0;padding:0}
+.rank li{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid rgba(244,201,93,.18)}
+.rank li span:last-child{color:var(--gold);white-space:nowrap;letter-spacing:1px}
+.rank .empty{color:var(--mute);margin:0}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:11}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translate(-50%,30px);opacity:0;transition:.35s;z-index:12;background:var(--cream);color:#4a0d1f;font-weight:600;padding:12px 18px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);width:max-content;max-width:calc(100vw - 32px);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#test{display:none;max-width:600px;margin:0 auto 16px;padding:12px 14px;border:2px dashed var(--gold);border-radius:12px;color:var(--ink)}
+#test.on{display:block}
+#test label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
+#test input{flex:1;accent-color:var(--gold);height:44px}
+#test output{font:400 22px Limelight,serif;color:var(--gold);min-width:2.2em;text-align:right}
+#test .row{display:flex;gap:8px;margin-top:8px}
+#test button{flex:1;min-height:44px;border:1px solid var(--gold);border-radius:10px;background:#0000;color:var(--gold);font:600 15px Jost,sans-serif}
+@keyframes blink{50%{opacity:.35}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 2px var(--gold),0 0 10px 2px rgba(244,201,93,.45)}50%{box-shadow:0 0 0 2px #fff4c8,0 0 26px 8px rgba(244,201,93,.8)}}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@media(min-width:700px){.tk.bonus{height:100px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<header>
+  <div class="curtain"></div>
+  <h1>Movies 4 Saï</h1>
+  <div class="bulbs"></div>
+  <p id="status"></p>
+</header>
+<main>
+  <div id="test">
+    <label for="tday">Mode test : on est le <output id="tout">5</output></label>
+    <input type="range" id="tday" min="0" max="26" value="5">
+    <div class="row"><button id="treset">Refermer les tickets</button><button id="tquit">Quitter le test</button></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="legend">
+    <span style="--c:linear-gradient(160deg,#ffe596,#f2b63c)">Ticket du jour</span>
+    <span style="--c:linear-gradient(160deg,#f7e4c8,#e6c393)">Jour passé, à ouvrir</span>
+    <span style="--c:linear-gradient(160deg,#6e2f3b,#4f1d29)">Pas encore</span>
+  </div>
+  <section class="rank" id="rank"></section>
+</main>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Film du jour">
+  <div class="stage" id="stage"></div>
+</div>
+<canvas id="fx"></canvas>
+<div id="toast" role="status"></div>
+<script>
+{
+const F=[
+{t:"Les Infiltrés",y:2006,d:"Martin Scorsese",m:"city",c:["#0f2a3d","#7a2e2e"],g:"AT",l:1,p:"À Boston, un flic infiltré chez la mafia et un mafieux infiltré dans la police se traquent sans connaître le visage de l'autre."},
+{t:"The Drama",y:2026,d:"Kristoffer Borgli",m:"couple",c:["#3d1d4a","#d0705e"],g:"AT",l:1,p:"Quelques jours avant leur mariage, un couple voit tout vaciller après une révélation inattendue."},
+{t:"Ocean's Eleven",y:2001,d:"Steven Soderbergh",m:"city",c:["#13233f","#c58b2c"],g:"T",l:0,p:"Danny Ocean sort de prison et monte une équipe de onze escrocs pour braquer trois casinos de Las Vegas en une nuit."},
+{t:"Seven",y:1995,d:"David Fincher",m:"rain",c:["#1b231c","#59614a"],g:"T",l:1,p:"Deux inspecteurs que tout oppose traquent un tueur qui punit les sept péchés capitaux, sous une pluie qui ne s'arrête jamais."},
+{t:"Sleepers",y:1996,d:"Barry Levinson",m:"city",c:["#2b1a12","#a0623a"],g:"AL",l:3,p:"Quatre amis d'enfance de Hell's Kitchen, marqués à vie par une maison de correction, préparent leur revanche des années plus tard."},
+{t:"Quatre frères",y:2005,d:"John Singleton",m:"snow",c:["#1a2a40","#7e93ad"],g:"A",l:2,p:"Quatre frères adoptés reviennent à Détroit pour l'enterrement de leur mère et décident de trouver qui l'a tuée."},
+{t:"Gladiator",y:2000,d:"Ridley Scott",m:"sun",c:["#3a2312","#d79a3e"],g:"AL",l:3,p:"Trahi par l'empereur, le général Maximus devient esclave puis gladiateur, et se bat jusqu'à Rome pour venger sa famille."},
+{t:"Mystic River",y:2003,d:"Clint Eastwood",m:"river",c:["#142430","#4f6f7a"],g:"ATL",l:3,p:"Trois amis d'enfance que la vie a séparés se retrouvent après un drame qui frappe l'un d'eux."},
+{t:"Iron Claw",y:2023,d:"Sean Durkin",m:"ring",c:["#2e0d10","#b3342c"],g:"AL",l:3,p:"L'histoire vraie des frères Von Erich, une fratrie de catcheurs soudée, poussée par un père obsédé par la victoire."},
+{t:"John Q",y:2002,d:"Nick Cassavetes",m:"city",c:["#13283a","#5e8ca8"],g:"AL",l:3,p:"Quand son assurance refuse de payer la greffe de cœur de son fils, un père prend les urgences d'un hôpital en otage."},
+{t:"Fences",y:2016,d:"Denzel Washington",m:"house",c:["#2f2214","#b58a4f"],g:"AL",l:3,p:"Dans le Pittsburgh des années 50, un éboueur ancien joueur de baseball, amer et orgueilleux, tient sa famille à bout de bras."},
+{t:"Man on Fire",y:2004,d:"Tony Scott",m:"sun",c:["#3a120c","#e0662f"],g:"AL",l:3,p:"Un ancien agent brisé devient le garde du corps d'une petite fille à Mexico et retrouve, grâce à elle, une raison de vivre."},
+{t:"Le plus beau des combats",y:2000,d:"Boaz Yakin",m:"field",c:["#0f2b1d","#3f8a4e"],g:"AL",l:2,p:"En 1971, un coach noir prend la tête d'une équipe de football de lycée tout juste mixte, en pleine Virginie ségrégationniste."},
+{t:"Django Unchained",y:2012,d:"Quentin Tarantino",m:"sun",c:["#3b1a0f","#c0703a"],g:"A",l:1,p:"Un esclave libéré s'associe à un chasseur de primes allemand pour retrouver sa femme, détenue par un riche planteur."},
+{t:"Le Livre d'Eli",y:2010,d:"Albert et Allen Hughes",m:"road",c:["#2d2a22","#c9a36b"],g:"AT",l:1,p:"Dans une Amérique dévastée, un homme marche vers l'ouest depuis trente ans pour protéger un livre que tout le monde convoite."},
+{t:"Blood Diamond",y:2006,d:"Edward Zwick",m:"sun",c:["#20160c","#b4562c"],g:"AL",l:3,p:"Pendant la guerre civile en Sierra Leone, un pêcheur qui cherche son fils croise la route d'un trafiquant de diamants."},
+{t:"Gone Girl",y:2014,d:"David Fincher",m:"house",c:["#1d2730","#8ea1ad"],g:"T",l:0,p:"Le jour de leur anniversaire de mariage, Amy disparaît. Très vite, son mari Nick devient le suspect numéro un."},
+{t:"Killers of the Flower Moon",y:2023,d:"Martin Scorsese",m:"field2",c:["#1f1a2c","#a2546a"],g:"AL",l:2,p:"Dans l'Oklahoma des années 1920, les Osages, devenus riches grâce au pétrole, sont assassinés un à un. Durée : 3h26."},
+{t:"Erin Brockovich",y:2000,d:"Steven Soderbergh",m:"sun",c:["#1f3a4a","#e8a25a"],g:"A",l:1,p:"Une mère célibataire sans diplôme découvre qu'une entreprise empoisonne l'eau d'une ville et se lance dans un procès historique."},
+{t:"Southpaw",y:2015,d:"Antoine Fuqua",m:"ring",c:["#141414","#8a1f1f"],g:"AL",l:3,p:"Un champion de boxe perd tout du jour au lendemain et doit remonter sur le ring pour récupérer sa fille."},
+{t:"Un homme d'exception",y:2001,d:"Ron Howard",m:"moon",c:["#121c33","#46578a"],g:"ATL",l:3,p:"John Nash, mathématicien de génie, voit sa vie basculer quand on lui confie une mission secrète."},
+{t:"Le Prince d'Égypte",y:1998,d:"B. Chapman, S. Hickner, S. Wells",m:"sun",c:["#3a1f2a","#e4a34a"],g:"ATL",l:3,p:"Élevés comme deux frères, Moïse et Ramsès voient leur lien se briser quand Moïse découvre d'où il vient vraiment."},
+{t:"Mother",y:2009,d:"Bong Joon-ho",m:"field2",c:["#1d2a1f","#9a9a5a"],g:"AT",l:2,p:"Quand son fils est accusé du meurtre d'une lycéenne, une mère se lance seule dans l'enquête pour prouver son innocence. VOSTFR."},
+{t:"Le Sixième Sens",y:1999,d:"M. Night Shyamalan",m:"moon",c:["#1a1e2a","#6d4b6e"],g:"ATL",l:2,p:"Un pédopsychiatre tente d'aider un petit garçon terrifié qui affirme voir des choses que personne d'autre ne voit."},
+{t:"Will Hunting",y:1997,d:"Gus Van Sant",m:"river",c:["#1c2a3a","#c27a4a"],g:"AL",l:3,p:"Un jeune agent d'entretien du MIT, génie des maths caché, fait face à son passé grâce à un psy pas comme les autres."}
+];
+const BONUS={t:"Elephant Man",y:1980,d:"David Lynch",m:"moon",c:["#151515","#6b6b6b"],g:"AL",l:3,p:"Dans le Londres victorien, un chirurgien sauve John Merrick, exhibé comme un monstre de foire, et découvre un homme d'une grande douceur. Noir et blanc."};
+const MONTH="décembre",TAGS={A:"Attachement",T:"Twist",L:"Larmes"};
+
+function rng(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647}
+function shuffle(arr,seed){const r=rng(seed),a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// Jour -> film (index dans F). Sleepers en ouverture, puis l'émotion monte jusqu'à Noël.
+const DRAW=[4,1,0,16,2,18,13,3,14,5,23,22,12,17,6,19,24,20,11,15,10,21,9,7,8];
+const LAYOUT=shuffle([...Array(25)].map((_,i)=>i+1),1225);
+const filmFor=d=>d===26?BONUS:F[DRAW[d-1]];
+
+function today(){
+  const h=location.hash.match(/^#jour-(\d{1,2})$/);if(h)return Math.min(+h[1],31);
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth();
+  if(y<2026||(y===2026&&m<11))return 0;
+  if(y===2026&&m===11)return n.getDate();
+  return 99;
+}
+let T=today();
+const unlocked=d=>d===26?T>=25:d<=T;
+
+let opened=new Set();
+try{opened=new Set(JSON.parse(localStorage.getItem("m4s-opened")||"[]"))}catch(e){}
+let testing=false,realOpened=opened;
+let notes={};
+try{notes=JSON.parse(localStorage.getItem("m4s-notes")||"{}")||{}}catch(e){}
+let realNotes=notes;
+function saveNotes(){if(testing)return;try{localStorage.setItem("m4s-notes",JSON.stringify(notes))}catch(e){}}
+const starTxt=n=>"★".repeat(n)+"☆".repeat(5-n);
+function save(){if(testing)return;try{localStorage.setItem("m4s-opened",JSON.stringify([...opened]))}catch(e){}}
+
+let uid=0;
+function art(f,seed){
+  const id="g"+(uid++),r=rng(seed*97+7),[a,b]=f.c,W=200,H=300;
+  let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#${id})"/>`;
+  const stars=n=>{let o="";for(let i=0;i<n;i++)o+=`<circle cx="${(r()*W).toFixed(1)}" cy="${(r()*150).toFixed(1)}" r="${(r()*1.3+.3).toFixed(2)}" fill="#fff" opacity="${(r()*.6+.3).toFixed(2)}"/>`;return o};
+  const m=f.m;
+  if(m==="city"||m==="rain"){
+    s+=stars(m==="city"?18:0)+(m==="city"?`<circle cx="150" cy="62" r="17" fill="#fff3d6" opacity=".9"/>`:"");
+    let x=-4;while(x<W){const w=16+r()*16,h=70+r()*120;s+=`<rect x="${x.toFixed(1)}" y="${(H-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="#000" opacity=".42"/>`;
+      for(let wy=H-h+8;wy<H-6;wy+=12)for(let wx=x+4;wx<x+w-4;wx+=7)if(r()<.35)s+=`<rect x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="3" height="5" fill="#ffd98a" opacity=".75"/>`;x+=w+2}
+    if(m==="rain")for(let i=0;i<70;i++){const rx=r()*W,ry=r()*H;s+=`<line x1="${rx.toFixed(1)}" y1="${ry.toFixed(1)}" x2="${(rx-4).toFixed(1)}" y2="${(ry+14).toFixed(1)}" stroke="#cfe0d0" stroke-width=".8" opacity=".35"/>`}
+  }else if(m==="sun"){
+    s+=`<circle cx="100" cy="175" r="62" fill="#ffd27a" opacity=".85"/><circle cx="100" cy="175" r="80" fill="#ffd27a" opacity=".15"/><path d="M0 222Q55 196 110 228T200 214V300H0Z" fill="#000" opacity=".28"/><path d="M0 258Q70 232 130 262T200 252V300H0Z" fill="#000" opacity=".4"/>`;
+  }else if(m==="moon"){
+    s+=stars(45)+`<circle cx="128" cy="92" r="38" fill="#fff3d6"/><circle cx="144" cy="82" r="34" fill="url(#${id})"/><path d="M0 250Q100 220 200 250V300H0Z" fill="#000" opacity=".45"/>`;
+  }else if(m==="ring"){
+    s+=`<polygon points="100,0 30,250 170,250" fill="#fff" opacity=".1"/><rect x="0" y="246" width="200" height="54" fill="#000" opacity=".45"/>`;
+    [196,214,232].forEach(y=>s+=`<line x1="0" y1="${y}" x2="200" y2="${y}" stroke="#f4e3d0" stroke-width="3" opacity=".55"/>`);
+    s+=`<rect x="14" y="184" width="8" height="66" fill="#000" opacity=".6"/><rect x="178" y="184" width="8" height="66" fill="#000" opacity=".6"/>`;
+  }else if(m==="field"||m==="field2"){
+    const hz=m==="field"?150:190;
+    s+=(m==="field"?`<circle cx="30" cy="40" r="7" fill="#fff6d6"/><circle cx="170" cy="40" r="7" fill="#fff6d6"/><circle cx="30" cy="40" r="22" fill="#fff6d6" opacity=".15"/><circle cx="170" cy="40" r="22" fill="#fff6d6" opacity=".15"/>`:stars(20)+`<circle cx="60" cy="120" r="24" fill="#ffe7b0" opacity=".7"/>`);
+    s+=`<rect y="${hz}" width="200" height="${H-hz}" fill="#000" opacity=".3"/>`;
+    for(let i=-6;i<=6;i++)s+=`<line x1="${100+i*6}" y1="${hz}" x2="${100+i*40}" y2="300" stroke="#fff" opacity=".18"/>`;
+    for(let k=1;k<7;k++){const y=hz+(H-hz)*(k*k)/36;s+=`<line x1="0" y1="${y.toFixed(1)}" x2="200" y2="${y.toFixed(1)}" stroke="#fff" opacity=".14"/>`}
+  }else if(m==="road"){
+    s+=`<circle cx="100" cy="168" r="46" fill="#ffd9a0" opacity=".8"/><rect y="170" width="200" height="130" fill="#000" opacity=".32"/><polygon points="96,170 104,170 175,300 25,300" fill="#000" opacity=".4"/>`;
+    for(let k=0;k<6;k++){const y1=172+k*k*4,y2=y1+3+k*2.5;s+=`<line x1="100" y1="${y1}" x2="100" y2="${y2}" stroke="#f3dca8" stroke-width="${1+k*.5}" opacity=".7"/>`}
+    s+=`<rect x="96" y="150" width="6" height="20" rx="3" fill="#000" opacity=".7"/><circle cx="99" cy="146" r="4" fill="#000" opacity=".7"/>`;
+  }else if(m==="snow"){
+    s+=`<path d="M0 220Q60 190 120 215T200 205V300H0Z" fill="#eef3f8" opacity=".55"/><path d="M0 250Q80 225 140 252T200 245V300H0Z" fill="#fff" opacity=".85"/>`;
+    for(let i=0;i<60;i++)s+=`<circle cx="${(r()*W).toFixed(1)}" cy="${(r()*H).toFixed(1)}" r="${(r()*1.8+.5).toFixed(2)}" fill="#fff" opacity=".8"/>`;
+  }else if(m==="river"){
+    s+=stars(14)+`<rect y="180" width="200" height="120" fill="#000" opacity=".3"/>`;
+    for(let k=0;k<12;k++){const y=186+k*k*.8,w=20+k*14;s+=`<line x1="${100-w/2}" y1="${y.toFixed(1)}" x2="${100+w/2}" y2="${y.toFixed(1)}" stroke="#ffe6b8" opacity="${(.5-k*.03).toFixed(2)}" stroke-width="1.5"/>`}
+    s+=`<path d="M0 180L30 150L55 168L90 132L120 160L150 140L200 176V182H0Z" fill="#000" opacity=".5"/>`;
+  }else if(m==="house"){
+    s+=stars(16)+`<rect y="240" width="200" height="60" fill="#000" opacity=".35"/><polygon points="60,170 100,130 140,170" fill="#000" opacity=".55"/><rect x="66" y="170" width="68" height="72" fill="#000" opacity=".5"/><rect x="80" y="188" width="14" height="16" fill="#ffd98a" opacity=".85"/><rect x="106" y="188" width="14" height="16" fill="#ffd98a" opacity=".85"/>`;
+    for(let x=0;x<200;x+=10)s+=`<rect x="${x}" y="226" width="5" height="20" fill="#f1e2c8" opacity=".55"/>`;
+    s+=`<rect y="230" width="200" height="3" fill="#f1e2c8" opacity=".55"/>`;
+  }else if(m==="couple"){
+    s+=`<circle cx="100" cy="150" r="78" fill="#fff" opacity=".12"/><circle cx="100" cy="150" r="54" fill="#fff" opacity=".1"/><circle cx="84" cy="182" r="15" fill="#000" opacity=".6"/><circle cx="118" cy="178" r="15" fill="#000" opacity=".6"/><path d="M54 300Q56 210 84 204Q100 206 102 230Q104 206 118 200Q148 206 150 300Z" fill="#000" opacity=".6"/>`;
+  }
+  return s+`<rect width="${W}" height="${H}" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="6"/></svg>`;
+}
+
+const grid=document.getElementById("grid");
+function render(){
+  const cells=LAYOUT.concat(26).map(d=>{
+    const f=filmFor(d),st=opened.has(d)&&unlocked(d)?"open still":!unlocked(d)?"lock":(d===T||(d===26&&T>=25))?"today":"past";
+    const label=d===26?`<b>Séance bonus</b><small>Débloquée le 25 ${MONTH}</small>`:`<b>${d}</b>`;
+    const aria=d===26?"Séance bonus":`${d} ${MONTH}`;
+    const chip=notes[d]?`<span class="chip">★ ${notes[d]}</span>`:"";
+    return `<button class="tk ${st}${d===26?" bonus":""}" data-d="${d}" aria-label="${aria}"><span class="inside">${art(f,d)}</span>${chip}<span class="lid"><i></i>${d===26?`<span>${label}</span>`:label}</span></button>`;
+  });
+  grid.innerHTML=cells.join("");
+  status();rank();
+}
+function rank(){
+  const el=document.getElementById("rank");
+  const rows=Object.keys(notes).map(Number).filter(d=>notes[d]>0).sort((a,b)=>notes[b]-notes[a]||a-b);
+  el.innerHTML=`<h2>Nos notes</h2>`+(rows.length?`<ol>${rows.map(()=>`<li><span></span><span></span></li>`).join("")}</ol>`:`<p class="empty">Aucun film noté pour l'instant. Ouvre un ticket, regardez le film, puis donne-lui des étoiles.</p>`);
+  el.querySelectorAll("li").forEach((li,i)=>{const d=rows[i];li.children[0].textContent=filmFor(d).t;li.children[1].textContent=starTxt(notes[d])});
+}
+function status(){
+  const el=document.getElementById("status");
+  if(T===0){
+    const ms=new Date(2026,11,1)-new Date();
+    const h=Math.max(0,Math.floor(ms/36e5)),mn=Math.max(0,Math.floor(ms%36e5/6e4));
+    el.textContent=h>=24?`Premier ticket dans ${Math.ceil(h/24)} jours`:`Premier ticket dans ${h} h ${String(mn).padStart(2,"0")}`;
+  }else if(T>=26){el.textContent="Tous les tickets sont ouverts. Joyeux Noël, Saï !"}
+  else{el.textContent=opened.has(T)?`Ticket du ${T} ${MONTH} ouvert. À demain !`:`On est le ${T} ${MONTH} : ton ticket brille.`}
+}
+
+const toastEl=document.getElementById("toast");let tt;
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove("on"),2600)}
+
+grid.addEventListener("click",e=>{
+  const b=e.target.closest(".tk");if(!b)return;const d=+b.dataset.d;
+  if(!unlocked(d)){
+    b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");
+    if(d===26)toast("Le film bonus se débloque le 25 décembre.");
+    else if(T===0)toast("Patience, Saï : rendez-vous le 1er décembre.");
+    else{const n=d-T;toast(`Encore ${n} jour${n>1?"s":""} avant ce ticket.`)}
+    return;
+  }
+  if(opened.has(d)){show(d,false);return}
+  b.classList.remove("today","past");b.classList.add("open");
+  opened.add(d);save();status();
+  setTimeout(()=>show(d,true),reduce?0:650);
+});
+
+const modal=document.getElementById("modal"),stage=document.getElementById("stage");
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let timers=[];
+function clearTimers(){timers.forEach(clearTimeout);timers=[]}
+function show(d,draw){
+  clearTimers();
+  const f=filmFor(d),when=d===26?"Séance bonus":`Ticket du ${d} ${MONTH}`;
+  const tags=[...f.g].filter(k=>k!=="T").map(k=>`<span>${TAGS[k]}</span>`).join("");
+  const drop=on=>`<svg viewBox="0 0 14 18" aria-hidden="true"><path d="M7 1C7 1 1 8.5 1 12a6 6 0 0 0 12 0C13 8.5 7 1 7 1Z" fill="${on?"#8fd0ff":"none"}" stroke="#8fd0ff" stroke-width="1.5"/></svg>`;
+  stage.innerHTML=`<div class="poster" id="poster">${art(f,d)}<img class="real" alt="" src="affiches/${slug(f.t)}.jpg"><div class="ptop">${when}</div><div class="pbot"><h2></h2><p></p></div></div>
+    <div class="info" id="info"><p class="pitch"></p><div class="meta"><div class="tags">${tags}</div><div class="tears" aria-label="Niveau de larmes ${f.l} sur 3">${drop(f.l>0)}${drop(f.l>1)}${drop(f.l>2)}<span>mouchoirs</span></div></div>
+    <div class="rate"><p id="rlabel"></p><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-label="${n} étoile${n>1?"s":""}"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" stroke="#f4c95d" stroke-width="1.6" stroke-linejoin="round"/></svg></button>`).join("")}</div></div>
+    <button class="close" id="close">${draw?"Bonne séance !":"Fermer"}</button></div>`;
+  stage.querySelector(".pbot h2").textContent=f.t;
+  stage.querySelector(".pbot p").textContent=`Un film de ${f.d} · ${f.y}`;
+  stage.querySelector(".pitch").textContent=f.p;
+  modal.classList.add("on");document.body.style.overflow="hidden";
+  document.getElementById("close").onclick=hide;
+  const poster=document.getElementById("poster"),info=document.getElementById("info");
+  const paint=()=>{const n=notes[d]||0;
+    document.querySelectorAll("#stars button").forEach(b=>b.querySelector("path").setAttribute("fill",+b.dataset.n<=n?"#f4c95d":"none"));
+    document.getElementById("rlabel").textContent=n?`Votre note : ${n}/5 (touchez encore pour changer)`:"Vous l'avez vu ? Donnez-lui une note :"};
+  paint();
+  document.getElementById("stars").onclick=e=>{const b=e.target.closest("button");if(!b)return;const n=+b.dataset.n;
+    if(notes[d]===n)delete notes[d];else notes[d]=n;saveNotes();paint();render()};
+  const img=poster.querySelector("img.real");
+  img.onload=()=>poster.classList.add("has-img");img.onerror=()=>img.remove();
+  void poster.offsetWidth;
+  requestAnimationFrame(()=>{poster.classList.add("in");info.classList.add("in")});
+  if(draw)burst();
+  document.getElementById("close").focus({preventScroll:true});
+}
+function slug(t){return t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
+function hide(){clearTimers();modal.classList.remove("on");document.body.style.overflow="";stage.innerHTML=""}
+modal.addEventListener("click",e=>{if(e.target===modal)hide()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal.classList.contains("on"))hide()});
+
+const fx=document.getElementById("fx"),fc=fx.getContext("2d");
+function burst(){
+  if(reduce)return;
+  const dpr=devicePixelRatio||1;fx.width=innerWidth*dpr;fx.height=innerHeight*dpr;fc.setTransform(dpr,0,0,dpr,0,0);
+  const cx=innerWidth/2,cy=innerHeight*.42,cols=["#f4c95d","#fff1e3","#ffd98a","#e8576b"];
+  const P=[...Array(90)].map(()=>{const a=Math.random()*Math.PI*2,v=3+Math.random()*7;return{x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3,s:3+Math.random()*4,c:cols[Math.floor(Math.random()*4)],r:Math.random()*6}});
+  let f=0;
+  const step=()=>{fc.clearRect(0,0,innerWidth,innerHeight);
+    P.forEach(p=>{p.vy+=.18;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=.1;fc.save();fc.translate(p.x,p.y);fc.rotate(p.r);fc.globalAlpha=Math.max(0,1-f/90);fc.fillStyle=p.c;
+      fc.beginPath();for(let k=0;k<5;k++){const an=k*1.2566-1.5708;fc.lineTo(Math.cos(an)*p.s,Math.sin(an)*p.s);const an2=an+.6283;fc.lineTo(Math.cos(an2)*p.s*.45,Math.sin(an2)*p.s*.45)}fc.fill();fc.restore()});
+    if(++f<95)requestAnimationFrame(step);else fc.clearRect(0,0,innerWidth,innerHeight)};
+  step();
+}
+
+const sn=document.getElementById("snow"),sc=sn.getContext("2d");let flakes=[];
+function sizeSnow(){const dpr=devicePixelRatio||1;sn.width=innerWidth*dpr;sn.height=innerHeight*dpr;sc.setTransform(dpr,0,0,dpr,0,0);
+  flakes=[...Array(Math.round(innerWidth/9))].map(()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:.6+Math.random()*2,v:.25+Math.random()*.7,w:Math.random()*6}))}
+function drawSnow(){sc.clearRect(0,0,innerWidth,innerHeight);sc.fillStyle="rgba(255,255,255,.75)";
+  flakes.forEach(p=>{sc.beginPath();sc.arc(p.x,p.y,p.r,0,6.283);sc.fill();if(!reduce){p.y+=p.v;p.w+=.01;p.x+=Math.sin(p.w)*.3;if(p.y>innerHeight+4){p.y=-4;p.x=Math.random()*innerWidth}}});
+  if(!reduce)requestAnimationFrame(drawSnow)}
+const onResize=()=>{sizeSnow();if(reduce)drawSnow()};
+addEventListener("resize",onResize);sizeSnow();drawSnow();
+
+addEventListener("hashchange",()=>{if(!testing){T=today();render()}});
+setInterval(()=>{if(testing)return;const n=today();if(n!==T){T=n;render()}else status()},30000);
+
+const tp=document.getElementById("test"),tday=document.getElementById("tday"),tout=document.getElementById("tout");
+const setTestDay=()=>{T=+tday.value;tout.textContent=T===0?"30/11":T===26?"26":T;render()};
+let taps=0,tapT;
+document.querySelector("h1").addEventListener("click",()=>{
+  taps++;clearTimeout(tapT);tapT=setTimeout(()=>taps=0,1500);
+  if(taps>=5&&!testing){taps=0;testing=true;realOpened=opened;opened=new Set();realNotes=notes;notes={};tp.classList.add("on");setTestDay();toast("Mode test activé : rien n'est enregistré.")}
+});
+tday.addEventListener("input",setTestDay);
+document.getElementById("treset").addEventListener("click",()=>{opened=new Set();notes={};render()});
+document.getElementById("tquit").addEventListener("click",()=>{testing=false;opened=realOpened;notes=realNotes;tp.classList.remove("on");T=today();render()});
+render();
+}
+</script>
+</body>
+</html>
