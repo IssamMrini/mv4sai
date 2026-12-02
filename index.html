@@ -55,6 +55,19 @@ main{position:relative;z-index:1;padding:8px max(16px,env(safe-area-inset-left,0
 .reel small{display:block;font:500 14px Jost,sans-serif;color:var(--mute);margin-bottom:4px}
 .poster{position:relative;aspect-ratio:2/3;border-radius:14px;overflow:hidden;box-shadow:0 22px 50px rgba(0,0,0,.6);transform:rotateY(95deg);transition:transform .9s cubic-bezier(.2,1.3,.4,1);text-align:left}
 .poster.in{transform:none}
+.cur{position:absolute;top:0;bottom:0;width:51%;z-index:3;background:linear-gradient(90deg,rgba(0,0,0,.35),#0000 30%,#0000 70%,rgba(0,0,0,.35)) 0 0/30px 100%,linear-gradient(#0000 85%,rgba(0,0,0,.4)),#6a1329;transition:transform 1.2s cubic-bezier(.7,0,.25,1)}
+.cur.l{left:0;border-right:2px solid #3d0915}
+.cur.r{right:0;border-left:2px solid #3d0915}
+.cur::after{content:"";position:absolute;top:46%;width:14px;height:34px;border-radius:7px 7px 4px 4px;background:linear-gradient(var(--gold),#b8862c)}
+.cur.l::after{right:10px}.cur.r::after{left:10px}
+.cue{position:absolute;inset:0;z-index:4;display:grid;place-items:center;text-align:center;font:400 26px/1.15 Limelight,serif;color:var(--gold);text-shadow:0 2px 10px rgba(0,0,0,.7);transition:opacity .4s;padding:20px}
+.cue small{display:block;font:600 14px Jost,sans-serif;color:var(--cream);margin-top:8px}
+.poster.reveal .cur.l{transform:translateX(-102%)}
+.poster.reveal .cur.r{transform:translateX(102%)}
+.poster.reveal .cue{opacity:0}
+.spot{position:absolute;inset:-20%;z-index:2;pointer-events:none;background:radial-gradient(circle at 50% 40%,rgba(255,240,200,.55),#0000 55%);opacity:0}
+.poster.reveal .spot{animation:spot 1.6s .6s ease-out}
+@keyframes spot{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
 .poster svg,.poster img.real{position:absolute;inset:0;width:100%;height:100%}
 .poster img.real{object-fit:cover}
 .poster.has-img .pbot,.poster.has-img .ptop{display:none}
@@ -291,7 +304,7 @@ function show(d,draw){
   const f=filmFor(d),when=d===26?"Séance bonus":`Ticket du ${d} ${MONTH}`;
   const tags=[...f.g].filter(k=>k!=="T").map(k=>`<span>${TAGS[k]}</span>`).join("");
   const drop=on=>`<svg viewBox="0 0 14 18" aria-hidden="true"><path d="M7 1C7 1 1 8.5 1 12a6 6 0 0 0 12 0C13 8.5 7 1 7 1Z" fill="${on?"#8fd0ff":"none"}" stroke="#8fd0ff" stroke-width="1.5"/></svg>`;
-  stage.innerHTML=`<div class="poster" id="poster">${art(f,d)}<img class="real" alt="" src="affiches/${slug(f.t)}.jpg"><div class="ptop">${when}</div><div class="pbot"><h2></h2><p></p></div></div>
+  stage.innerHTML=`<div class="poster" id="poster">${art(f,d)}<img class="real" alt="" src="affiches/${slug(f.t)}.jpg"><div class="ptop">${when}</div><div class="pbot"><h2></h2><p></p></div>${draw&&!reduce?`<div class="spot"></div><div class="cur l"></div><div class="cur r"></div><div class="cue"><div>Ce soir au programme…<small>${when}</small></div></div>`:""}</div>
     <div class="info" id="info"><p class="pitch"></p><div class="meta"><div class="tags">${tags}</div><div class="tears" aria-label="Niveau de larmes ${f.l} sur 3">${drop(f.l>0)}${drop(f.l>1)}${drop(f.l>2)}<span>mouchoirs</span></div></div>
     <div class="rate"><p id="rlabel"></p><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-label="${n} étoile${n>1?"s":""}"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" stroke="#f4c95d" stroke-width="1.6" stroke-linejoin="round"/></svg></button>`).join("")}</div></div>
     <button class="close" id="close">${draw?"Bonne séance !":"Fermer"}</button></div>`;
@@ -310,8 +323,14 @@ function show(d,draw){
   const img=poster.querySelector("img.real");
   img.onload=()=>poster.classList.add("has-img");img.onerror=()=>img.remove();
   void poster.offsetWidth;
-  requestAnimationFrame(()=>{poster.classList.add("in");info.classList.add("in")});
-  if(draw)burst();
+  if(draw&&!reduce){
+    requestAnimationFrame(()=>poster.classList.add("in"));
+    timers.push(setTimeout(()=>poster.classList.add("reveal"),1300));
+    timers.push(setTimeout(()=>{burst();info.classList.add("in")},2300));
+  }else{
+    requestAnimationFrame(()=>{poster.classList.add("in");info.classList.add("in")});
+    if(draw)burst();
+  }
   document.getElementById("close").focus({preventScroll:true});
 }
 function slug(t){return t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
